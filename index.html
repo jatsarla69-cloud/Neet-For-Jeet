@@ -305,6 +305,31 @@ const SEEDQ2=[
 function qSeed(key,S){db.qb=db.qb||{};const c=db.qb[key];if(!c){db.qb[key]=S.map(x=>({...x}));return}c.forEach(x=>{if(!x.t){const y=S.find(z=>z.q===x.q);if(y)x.t=y.t}})}
 if(!db.qbSeed2){db.qbSeed2=1;db.qb=db.qb||{};if(!db.qb['chemistry:01'])db.qb['chemistry:01']=SEEDQ2;save()}
 if(db.qbSeed3!==1){db.qbSeed3=1;qSeed('biology:30',SEEDQ);qSeed('chemistry:01',SEEDQ2);save()}
+
+/* Chemistry Ch1 seed v2: ek topic = ek short (koi repeat nahi) */
+if(db.chem1Seed2!==1){db.chem1Seed2=1;
+const SH=i=>'https://www.youtube.com/shorts/'+i,Y=i=>'https://www.youtube.com/watch?v=';
+const R=[
+['Chemistry ka parichay',SH('XaK1zBZCzX4')],
+['Matter aur uska vargikaran',SH('515e3TN5ksY')],
+['Physical Classification of Matter',SH('oMFVnX15ZXg')],
+['Chemical Classification of Matter',SH('2AK6U_e_Eyg')],
+['Elements',SH('MrJCrY6sB3Y')],
+['Compounds',SH('RcdEn6roJp8')],
+['Mixtures',SH('9z-tvUbt7ec')],
+['Homogeneous Mixture',SH('u7X6GMhuYe4')],
+['Heterogeneous Mixture',SH('-QpeNQiDB5U')],
+['Atoms and Molecules',SH('hMypUIlyW4M')],
+['Ions - Cations and Anions',SH('m3sfBbCmUdw')],
+['Atomicity',SH('v40bIrP4JgE')],
+['Chemical Symbols',SH('hgyaA8K27HY')],
+['Chemical Formulae (Valency trick)',SH('uKOSck97w7U')]];
+const old=['TF7_VN5JADQ','rFCzZyoejZc','2vxqTId6FmM','PdMoBPj5I8U','qSDUEeBDuW0','U-7I5vRkmaY','EB1rToN8VHE'];
+const k='chemistry:01:Lectures';
+if(db.mat[k]){db.mat[k]=db.mat[k].filter(x=>!old.some(o=>String(x.url).includes(o)));if(!db.mat[k].length)delete db.mat[k]}
+db.reels=(db.reels||[]).filter(r=>!(r.sub==='chemistry'&&r.ch==='01'&&/^r17900000000\d\d$/.test(r.id)));
+R.forEach(([t,u],i)=>{if(!db.reels.some(r=>r.url===u&&r.ch==='01'&&r.sub==='chemistry'))db.reels.push({id:'r'+(1790000000000+i),title:t,sub:'chemistry',ch:'01',url:u})});
+save()}
 if(!db.reelOrd){db.reelOrd=1;const t=r=>+String(r.id).replace(/\D/g,'')||0;db.reels=(db.reels||[]).map((r,i)=>[r,i]).sort((a,b)=>t(a[0])-t(b[0])||a[1]-b[1]).map(x=>x[0]);save()}
 function admRSub(){$('#rc').innerHTML='<option value="">Chapter (optional)</option>'+SUBJECTS[$('#rs').value].map(c=>`<option value="${c.no}">${c.no}. ${esc(c.name)}</option>`).join('')}
 function tsec(v){v=String(v||'').trim();if(!v)return 0;if(v.includes(':'))return v.split(':').reduce((a,x)=>a*60+(+x||0),0);return +v||0}
