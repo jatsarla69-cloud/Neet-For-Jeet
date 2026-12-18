@@ -258,7 +258,7 @@ return hd('Admin','JSON से प्रश्न जोड़ें',"go('home'
 +'<p style="font-size:12.5px;color:var(--mu);line-height:1.7;margin-bottom:10px">aistudio.google.com/apikey खोलें → "Create API key" → कॉपी करके यहाँ डालें। मुफ़्त है।</p>'
 +'<p class="fl">Gemini API key</p><input class="sel" type="text" id="gk" autocapitalize="off" spellcheck="false" value="'+esc(lsg(GK))+'" oninput="lss(GK,this.value.trim())" placeholder="AIza…" autocomplete="off">'
 +'<p class="fl" id="kl">'+(lsg(GK)?'डाली हुई key: '+lsg(GK).length+' अक्षर, '+lsg(GK).slice(0,5)+'…'+lsg(GK).slice(-3):'अभी कोई key नहीं')+'</p><button class="btn o" style="margin-bottom:14px" onclick="testKey()">key जाँचो</button>'
-+'<p class="fl">मॉडल</p><input class="sel" id="gm" value="'+esc(lsg(GM)||'gemini-2.5-flash')+'" oninput="lss(GM,this.value.trim())"></details>'
++'<p class="fl">मॉडल</p><input class="sel" id="gm" value="'+esc(lsg(GM)||'gemini-3.5-flash')+'" oninput="lss(GM,this.value.trim())"></details>'
 +'<p class="fl">किताब के पन्ने की फोटो (1 से 4)</p><input class="sel" type="file" id="ph" accept="image/*" multiple>'
 +'<p class="fl">फोटो में क्या है?</p><select class="sel" onchange="S.pm=this.value"><option value="mcq"'+((S.pm||'mcq')==='mcq'?' selected':'')+'>किताब में प्रश्न पहले से हैं (वही लो)</option><option value="theory"'+(S.pm==='theory'?' selected':'')+'>सिर्फ़ थ्योरी है (नए MCQ बनाओ)</option></select>'
 +'<p class="fl">नए MCQ कितने (सिर्फ़ थ्योरी में)</p><select class="sel" onchange="S.pn=this.value">'+[5,10,15,20].map(v=>'<option'+((+S.pn||10)===v?' selected':'')+'>'+v+'</option>').join('')+'</select>'
@@ -323,7 +323,7 @@ function copyPrompt(){const{s,c,ti}=adminKey(),tn=ti!=null?tops(s,c.no)[ti]:'प
 const p='NEET के लिए विषय: '+NAMES[s]+', अध्याय: '+c.name+', टॉपिक: '+tn+'।\nइस टॉपिक के 10 MCQ हिंदी में बनाओ (NCERT आधारित, NEET स्तर)।\nसिर्फ़ JSON array दो, और कोई दूसरा टेक्स्ट नहीं। हर प्रश्न में ठीक 4 विकल्प हों, "ans" = सही विकल्प का नंबर (1 से 4), "e" = छोटी व्याख्या।\nफ़ॉर्मेट:\n[{"q":"प्रश्न?","o":["A","B","C","D"],"ans":2,"e":"व्याख्या"}]';
 (navigator.clipboard?navigator.clipboard.writeText(p):Promise.reject()).then(()=>toast('प्रॉम्प्ट कॉपी हो गया')).catch(()=>{prompt('यह कॉपी करें:',p)})}
 const GK='nfj-gkey',GM='nfj-gmodel',DEFKEY='';
-const lsg=k=>{let v='';try{v=localStorage.getItem(k)||''}catch(e){}if(k===GK)v=(v||DEFKEY).replace(/["'\s]/g,'');return v},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const lsg=k=>{let v='';try{v=localStorage.getItem(k)||''}catch(e){}if(k===GK)v=(v||DEFKEY).replace(/["'\s]/g,'');if(k===GM&&/^gemini-2\.5/.test(v))v='';return v},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function shrink(f){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const m=1800,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>rej(new Error('फोटो खुल नहीं पाई'));im.src=u})}
 async function testKey(){const key=lsg(GK);if(!key){S.msg='⚠ पहले key डालें';return render()}
 S.msg='key जाँच रहा है…';render();
@@ -332,7 +332,7 @@ S.msg=r.ok?'✓ key सही है। अब फोटो से प्रश�
 render()}
 function undoAdd(){const u=S.undo;if(!u)return;db.qb[u.k]=(db.qb[u.k]||[]).slice(0,u.len);save();S.undo=null;S.msg='अभी जोड़े गए प्रश्न हटा दिए।';render()}
 async function photoQ(){
-const key=lsg(GK).trim(),model=(lsg(GM)||'gemini-2.5-flash').trim(),fs=[...((document.getElementById('ph')||{}).files||[])].slice(0,4);
+const key=lsg(GK).trim(),model=(lsg(GM)||'gemini-3.5-flash').trim(),fs=[...((document.getElementById('ph')||{}).files||[])].slice(0,4);
 if(!key)return toast('पहले API key डालें');if(!fs.length)return toast('पहले फोटो चुनें');
 const{s,c,ti}=adminKey(),tn=ti!=null?tops(s,c.no)[ti]:'पूरा अध्याय',mode=S.pm||'mcq',cnt=+S.pn||10;
 S.busy=true;S.msg='फोटो पढ़ी जा रही है… (10-30 सेकंड)';render();
@@ -341,8 +341,10 @@ const how=mode==='mcq'?'फोटो में जितने भी MCQ / प�
 const prompt='ये किताब के पन्ने की फोटो है। विषय: '+NAMES[s]+', अध्याय: '+c.name+', टॉपिक: '+tn+'।\n'+how+'\nसब कुछ हिंदी में रखो (वैज्ञानिक शब्द/सूत्र जैसे हैं वैसे)। हर प्रश्न में ठीक 4 विकल्प हों।\nसिर्फ़ JSON array दो, कोई और टेक्स्ट नहीं। "ans" = सही विकल्प का नंबर (1 से 4), "e" = 1-2 लाइन की व्याख्या।\nफ़ॉर्मेट: [{"q":"प्रश्न?","o":["A","B","C","D"],"ans":2,"e":"व्याख्या"}]';
 const body={contents:[{role:'user',parts:[{text:prompt}].concat(imgs.map(d=>({inlineData:{mimeType:'image/jpeg',data:d}})))}],generationConfig:{responseMimeType:'application/json',temperature:.3}};
 const send=(u,h)=>fetch(u,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify(body)}).then(async r=>({r,j:await r.json().catch(()=>({}))}));
-let {r,j}=await send('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{'x-goog-api-key':key});
-if(!r.ok&&/api key/i.test(JSON.stringify(j))){const v=await send('https://aiplatform.googleapis.com/v1/publishers/google/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key),{});if(v.r.ok){r=v.r;j=v.j}else{j={error:{message:'API key सही नहीं है। aistudio.google.com/apikey से नई key बनाएँ (AIza… से शुरू होती है) और Admin → API key सेटिंग में डालें।'}}}}
+const tryM=[model,'gemini-3.5-flash','gemini-3.5-flash-lite'].filter((m,i,x)=>x.indexOf(m)===i);let r,j;
+for(const m of tryM){({r,j}=await send('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent',{'x-goog-api-key':key}));
+if(!r.ok&&/api key/i.test(JSON.stringify(j))){const v=await send('https://aiplatform.googleapis.com/v1/publishers/google/models/'+encodeURIComponent(m)+':generateContent?key='+encodeURIComponent(key),{});if(v.r.ok){r=v.r;j=v.j}else{j={error:{message:'API key सही नहीं है। Admin → API key सेटिंग में key दोबारा डालकर "key जाँचो" दबाएँ।'}};break}}
+if(r.ok)break;if(!/model|not found|no longer|not supported|quota|exhaust|rate limit|unavailable|overloaded/i.test(JSON.stringify(j)))break}
 if(!r.ok)throw new Error((j.error&&j.error.message)||('Error '+r.status));
 const parts=((((j.candidates||[])[0]||{}).content||{}).parts)||[],text=parts.map(p=>p.text||'').join('');
 const a=qParse(text);if(!a.length)throw new Error('प्रश्न नहीं बन पाए। साफ़ फोटो लेकर दोबारा कोशिश करें।');
