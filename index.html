@@ -333,9 +333,11 @@ S.busy=true;S.msg='फोटो पढ़ी जा रही है… (10-30 �
 try{const imgs=await Promise.all(fs.map(shrink));
 const how=mode==='mcq'?'फोटो में जितने भी MCQ / प्रश्न दिख रहे हैं, सब के सब लो, कोई मत छोड़ो। प्रश्न और विकल्प हूबहू वैसे ही लिखो जैसे किताब में छपे हैं, अपनी तरफ़ से कुछ मत बदलो। सही उत्तर किताब में दिया हो (answer key, टिक, बोल्ड या नीचे लिखा) तो वही लो, न दिखे तो अपने ज्ञान से सही उत्तर चुनो। अगर किसी प्रश्न में 4 विकल्प नहीं हैं तो उसे छोड़ दो।':'फोटो में लिखे पाठ (NCERT) के आधार पर '+cnt+' नए NEET-स्तर के MCQ बनाओ।';
 const prompt='ये किताब के पन्ने की फोटो है। विषय: '+NAMES[s]+', अध्याय: '+c.name+', टॉपिक: '+tn+'।\n'+how+'\nसब कुछ हिंदी में रखो (वैज्ञानिक शब्द/सूत्र जैसे हैं वैसे)। हर प्रश्न में ठीक 4 विकल्प हों।\nसिर्फ़ JSON array दो, कोई और टेक्स्ट नहीं। "ans" = सही विकल्प का नंबर (1 से 4), "e" = 1-2 लाइन की व्याख्या।\nफ़ॉर्मेट: [{"q":"प्रश्न?","o":["A","B","C","D"],"ans":2,"e":"व्याख्या"}]';
-const body={contents:[{parts:[{text:prompt}].concat(imgs.map(d=>({inlineData:{mimeType:'image/jpeg',data:d}})))}],generationConfig:{responseMimeType:'application/json',temperature:.3}};
-const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
-const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('Error '+r.status));
+const body={contents:[{role:'user',parts:[{text:prompt}].concat(imgs.map(d=>({inlineData:{mimeType:'image/jpeg',data:d}})))}],generationConfig:{responseMimeType:'application/json',temperature:.3}};
+const send=(u,h)=>fetch(u,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify(body)}).then(async r=>({r,j:await r.json().catch(()=>({}))}));
+let {r,j}=await send('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{'x-goog-api-key':key});
+if(!r.ok&&/api key/i.test(JSON.stringify(j))){const v=await send('https://aiplatform.googleapis.com/v1/publishers/google/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key),{});if(v.r.ok){r=v.r;j=v.j}else{j={error:{message:'API key सही नहीं है। aistudio.google.com/apikey से नई key बनाएँ (AIza… से शुरू होती है) और Admin → API key सेटिंग में डालें।'}}}}
+if(!r.ok)throw new Error((j.error&&j.error.message)||('Error '+r.status));
 const parts=((((j.candidates||[])[0]||{}).content||{}).parts)||[],text=parts.map(p=>p.text||'').join('');
 const a=qParse(text);if(!a.length)throw new Error('प्रश्न नहीं बन पाए। साफ़ फोटो लेकर दोबारा कोशिश करें।');
 const arr=a.map(x=>({q:x.q,o:x.o,ans:x.a+1,e:x.e}));
