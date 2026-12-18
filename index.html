@@ -256,7 +256,8 @@ return hd('Admin','JSON से प्रश्न जोड़ें',"go('home'
 +'<div class="lbl"><span>2 · 📷 फोटो से प्रश्न बनाएँ</span></div><div class="card pad">'
 +'<details style="margin-bottom:12px"'+(lsg(GK)?'':' open')+'><summary style="padding:0 0 10px;font-size:13.5px;color:var(--ac)">API key सेटिंग (एक बार)</summary>'
 +'<p style="font-size:12.5px;color:var(--mu);line-height:1.7;margin-bottom:10px">aistudio.google.com/apikey खोलें → "Create API key" → कॉपी करके यहाँ डालें। मुफ़्त है।</p>'
-+'<p class="fl">Gemini API key</p><input class="sel" type="password" id="gk" value="'+esc(lsg(GK))+'" oninput="lss(GK,this.value.trim())" placeholder="AIza…" autocomplete="off">'
++'<p class="fl">Gemini API key</p><input class="sel" type="text" id="gk" autocapitalize="off" spellcheck="false" value="'+esc(lsg(GK))+'" oninput="lss(GK,this.value.trim())" placeholder="AIza…" autocomplete="off">'
++'<p class="fl" id="kl">'+(lsg(GK)?'डाली हुई key: '+lsg(GK).length+' अक्षर, '+lsg(GK).slice(0,5)+'…'+lsg(GK).slice(-3):'अभी कोई key नहीं')+'</p><button class="btn o" style="margin-bottom:14px" onclick="testKey()">key जाँचो</button>'
 +'<p class="fl">मॉडल</p><input class="sel" id="gm" value="'+esc(lsg(GM)||'gemini-2.5-flash')+'" oninput="lss(GM,this.value.trim())"></details>'
 +'<p class="fl">किताब के पन्ने की फोटो (1 से 4)</p><input class="sel" type="file" id="ph" accept="image/*" multiple>'
 +'<p class="fl">फोटो में क्या है?</p><select class="sel" onchange="S.pm=this.value"><option value="mcq"'+((S.pm||'mcq')==='mcq'?' selected':'')+'>किताब में प्रश्न पहले से हैं (वही लो)</option><option value="theory"'+(S.pm==='theory'?' selected':'')+'>सिर्फ़ थ्योरी है (नए MCQ बनाओ)</option></select>'
@@ -321,9 +322,14 @@ db.qb[k]=qs(s,c.no).filter(q=>ti==null?q.tp!=null:q.tp!==ti);save();render();toa
 function copyPrompt(){const{s,c,ti}=adminKey(),tn=ti!=null?tops(s,c.no)[ti]:'पूरा अध्याय';
 const p='NEET के लिए विषय: '+NAMES[s]+', अध्याय: '+c.name+', टॉपिक: '+tn+'।\nइस टॉपिक के 10 MCQ हिंदी में बनाओ (NCERT आधारित, NEET स्तर)।\nसिर्फ़ JSON array दो, और कोई दूसरा टेक्स्ट नहीं। हर प्रश्न में ठीक 4 विकल्प हों, "ans" = सही विकल्प का नंबर (1 से 4), "e" = छोटी व्याख्या।\nफ़ॉर्मेट:\n[{"q":"प्रश्न?","o":["A","B","C","D"],"ans":2,"e":"व्याख्या"}]';
 (navigator.clipboard?navigator.clipboard.writeText(p):Promise.reject()).then(()=>toast('प्रॉम्प्ट कॉपी हो गया')).catch(()=>{prompt('यह कॉपी करें:',p)})}
-const GK='nfj-gkey',GM='nfj-gmodel',DEFKEY='AQ.Ab8RN6L2e1mPmDU2TSu8jl3jx_zzf3BRFshvlEPwVovgU7dKog';
-const lsg=k=>{try{return localStorage.getItem(k)||(k===GK?DEFKEY:'')}catch(e){return k===GK?DEFKEY:''}},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const GK='nfj-gkey',GM='nfj-gmodel',DEFKEY='';
+const lsg=k=>{let v='';try{v=localStorage.getItem(k)||''}catch(e){}if(k===GK)v=(v||DEFKEY).replace(/["'\s]/g,'');return v},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function shrink(f){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const m=1800,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>rej(new Error('फोटो खुल नहीं पाई'));im.src=u})}
+async function testKey(){const key=lsg(GK);if(!key){S.msg='⚠ पहले key डालें';return render()}
+S.msg='key जाँच रहा है…';render();
+try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',{headers:{'x-goog-api-key':key}}),j=await r.json().catch(()=>({}));
+S.msg=r.ok?'✓ key सही है। अब फोटो से प्रश्न बना सकते हैं।':'⚠ key नहीं चली: '+((j.error&&j.error.message)||r.status)}catch(e){S.msg='⚠ इंटरनेट/ब्राउज़र की दिक्कत: '+e.message}
+render()}
 function undoAdd(){const u=S.undo;if(!u)return;db.qb[u.k]=(db.qb[u.k]||[]).slice(0,u.len);save();S.undo=null;S.msg='अभी जोड़े गए प्रश्न हटा दिए।';render()}
 async function photoQ(){
 const key=lsg(GK).trim(),model=(lsg(GM)||'gemini-2.5-flash').trim(),fs=[...((document.getElementById('ph')||{}).files||[])].slice(0,4);
